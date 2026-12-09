@@ -35,7 +35,7 @@ export const AdminAccountOverrideModal: React.FC<AdminAccountOverrideModalProps>
   const [mobile, setMobile] = useState('');
   const [address, setAddress] = useState('');
   const [postcode, setPostcode] = useState('');
-  const [registrationType, setRegistrationType] = useState<'family' | 'teenager' | 'friend' | 'individual'>('family');
+  const [registrationType, setRegistrationType] = useState<'family' | 'teenager' | 'friend' | 'individual' | 'adult'>('family');
   const [notes, setNotes] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -339,6 +339,7 @@ export const AdminAccountOverrideModal: React.FC<AdminAccountOverrideModalProps>
                     className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 outline-none"
                   >
                     <option value="family">Family (Household with Children)</option>
+                    <option value="adult">Adult Member (18+, No Children)</option>
                     <option value="teenager">Teenager / Young Person (Independent)</option>
                     <option value="individual">Adult / Individual</option>
                     <option value="friend">Friend of free@last</option>

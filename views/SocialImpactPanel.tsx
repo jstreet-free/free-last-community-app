@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { COLORS, Icons } from '../constants';
-import { User, TeamLog, MoodLog, Booking, CaseStudyRequest, CaseStudy } from '../types';
+import { User, TeamLog, MoodLog, Booking, CaseStudyRequest, CaseStudy, Activity } from '../types';
+import { ActivitySessionAnalytics } from '../components/ActivitySessionAnalytics';
 import { motion, AnimatePresence } from 'motion/react';
 import { db } from '../services/firebase';
 import { collection, doc, addDoc, updateDoc, deleteDoc, writeBatch } from 'firebase/firestore';
@@ -57,6 +58,7 @@ interface SocialImpactPanelProps {
   teamLogs: TeamLog[];
   wellbeingLogs: MoodLog[];
   bookings: Booking[];
+  activities?: Activity[];
   caseStudyRequests: CaseStudyRequest[];
   caseStudies: CaseStudy[];
 }
@@ -205,7 +207,7 @@ export interface HouseholdRecord {
   id: string;
   accountHolderName: string;
   email: string;
-  regType: 'family' | 'teenager' | 'friend' | 'individual' | 'team';
+  regType: 'family' | 'teenager' | 'friend' | 'individual' | 'team' | 'adult';
   address?: string;
   postcode?: string;
   totalIndividuals: number;
@@ -228,10 +230,11 @@ export const SocialImpactPanel: React.FC<SocialImpactPanelProps> = ({
   teamLogs = [],
   wellbeingLogs = [],
   bookings = [],
+  activities = [],
   caseStudyRequests = [],
   caseStudies = []
 }) => {
-  const [activeSubTab, setActiveSubTab] = useState<'analytics' | 'case-studies' | 'ai-reports'>('analytics');
+  const [activeSubTab, setActiveSubTab] = useState<'analytics' | 'session-review' | 'case-studies' | 'ai-reports'>('analytics');
   const [ethnicityViewMode, setEthnicityViewMode] = useState<'continental' | 'household-mix' | 'granular' | 'roster'>('continental');
   
   // Interactive Household Roster state
@@ -342,7 +345,7 @@ export const SocialImpactPanel: React.FC<SocialImpactPanelProps> = ({
     users.forEach(u => {
       if (u.role === 'admin') return;
 
-      const regType: 'family' | 'teenager' | 'friend' | 'individual' | 'team' = 
+      const regType: 'family' | 'teenager' | 'friend' | 'individual' | 'team' | 'adult' = 
         u.role === 'team' ? 'team' :
         u.role === 'friend' ? 'friend' :
         u.profile?.registrationType || (u.profile?.children?.length ? 'family' : 'individual');
@@ -360,26 +363,30 @@ export const SocialImpactPanel: React.FC<SocialImpactPanelProps> = ({
       const householdPartners: { name: string; relationship: string; ethnicity?: string; age?: number | null }[] = [];
       const householdEthnicitiesList: string[] = [primaryEthnicity];
 
-      if (regType === 'family') {
-        totalFamilyAccounts++;
+      if (regType === 'family' || regType === 'adult') {
+        if (regType === 'family') {
+          totalFamilyAccounts++;
 
-        // 1. Process Children
-        const children = u.profile?.children || [];
-        children.forEach(c => {
-          totalChildren++;
-          const cAge = calculateAgeFromDob(c.dob, c.age);
-          recordAge(cAge || 8, 'child');
-          const cEth = c.ethnicity || primaryEthnicity;
-          recordEthnicity(cEth);
-          recordReligion(c.religion);
-          householdEthnicitiesList.push(cEth);
-          householdChildren.push({
-            name: c.name || 'Child',
-            age: cAge,
-            dob: c.dob,
-            ethnicity: cEth
+          // 1. Process Children (for family only)
+          const children = u.profile?.children || [];
+          children.forEach(c => {
+            totalChildren++;
+            const cAge = calculateAgeFromDob(c.dob, c.age);
+            recordAge(cAge || 8, 'child');
+            const cEth = c.ethnicity || primaryEthnicity;
+            recordEthnicity(cEth);
+            recordReligion(c.religion);
+            householdEthnicitiesList.push(cEth);
+            householdChildren.push({
+              name: c.name || 'Child',
+              age: cAge,
+              dob: c.dob,
+              ethnicity: cEth
+            });
           });
-        });
+        } else {
+          totalIndividualAccounts++;
+        }
 
         // 2. Process Household Adults & Partners
         const adults = u.profile?.householdAdults || u.profile?.otherAdults || [];
@@ -1338,16 +1345,17 @@ The full graphic report with all demographic charts, age distributions, continen
   return (
     <div className="space-y-10">
       {/* Subtab Navigation Bar */}
-      <div className="flex bg-slate-100 p-1.5 rounded-2xl max-w-lg border border-slate-200/60 shadow-inner">
+      <div className="flex flex-wrap bg-slate-100 p-1.5 rounded-2xl max-w-3xl border border-slate-200/60 shadow-inner gap-1">
         {[
           { id: 'analytics', label: '📊 Live Metrics & Demographics' },
+          { id: 'session-review', label: '📈 Activity Sessions Review' },
           { id: 'case-studies', label: '💬 Callbacks & Stories' },
           { id: 'ai-reports', label: '🤖 Founder Report' }
         ].map(subTab => (
           <button
             key={subTab.id}
             onClick={() => setActiveSubTab(subTab.id as any)}
-            className={`flex-1 py-3 text-xs font-bold brand-heading uppercase tracking-wider rounded-xl transition-all ${
+            className={`flex-1 min-w-[150px] py-3 px-3 text-xs font-bold brand-heading uppercase tracking-wider rounded-xl transition-all whitespace-nowrap ${
               activeSubTab === subTab.id 
                 ? 'bg-white text-brand-dark-blue shadow-sm' 
                 : 'text-slate-400 hover:text-brand-dark-blue'
@@ -1357,6 +1365,14 @@ The full graphic report with all demographic charts, age distributions, continen
           </button>
         ))}
       </div>
+
+      {activeSubTab === 'session-review' && (
+        <ActivitySessionAnalytics
+          activities={activities}
+          bookings={bookings}
+          users={users}
+        />
+      )}
 
       {/* -----------------------------------------------------------------------
           SUBTAB 1: LIVE ANALYTICS & EXPANDED DEMOGRAPHICS

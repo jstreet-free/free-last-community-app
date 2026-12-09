@@ -180,6 +180,20 @@ export const Activities: React.FC<ActivitiesProps> = ({
   const getDietaryAllergies = (name: string): string => {
     if (!user || !user.profile) return '';
     
+    // Adult mode
+    if (user.profile.registrationType === 'adult') {
+      const isAdultMain = (user.profile.parentName || user.name || '').toLowerCase().trim() === name.toLowerCase().trim();
+      if (isAdultMain) {
+        return user.profile.dietaryAllergies || '';
+      }
+      const matchingAdult = user.profile.otherAdults?.find(
+        (a: any) => a.name?.toLowerCase().trim() === name.toLowerCase().trim()
+      );
+      if (matchingAdult) {
+        return (matchingAdult as any).dietaryAllergies || '';
+      }
+    }
+
     // Teenager mode
     if (user.profile.registrationType === 'teenager') {
       const isTeen = user.profile.teenagerDetails?.name?.toLowerCase().trim() === name.toLowerCase().trim();
@@ -260,7 +274,7 @@ export const Activities: React.FC<ActivitiesProps> = ({
       list.push({
         id: 'parent-main',
         name: mainName,
-        roleTag: 'Main Account Holder',
+        roleTag: currentUser.profile?.registrationType === 'adult' ? 'Adult Member' : 'Main Account Holder',
         dietaryAllergies: getDietaryAllergies(mainName)
       });
     }

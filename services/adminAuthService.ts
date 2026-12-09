@@ -18,7 +18,7 @@ export interface ProvisionUserParams {
   postcode?: string;
   notes?: string;
   profileComplete?: boolean;
-  registrationType?: 'family' | 'teenager' | 'friend' | 'individual';
+  registrationType?: 'family' | 'teenager' | 'friend' | 'individual' | 'adult';
   adminEmail?: string;
 }
 

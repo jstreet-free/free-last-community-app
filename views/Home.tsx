@@ -307,12 +307,18 @@ export const Home: React.FC<HomeProps> = ({
                     </div>
                     <div className="min-w-0">
                       <p className="text-[9px] font-black uppercase tracking-wider text-slate-400 brand-heading">
-                        {user.profile?.registrationType === 'teenager' ? 'Teenager Profile' : 'Children / Youth'}
+                        {user.profile?.registrationType === 'adult' 
+                          ? 'Adult Membership (18+)' 
+                          : user.profile?.registrationType === 'teenager' 
+                            ? 'Teenager Profile' 
+                            : 'Children / Youth'}
                       </p>
                       <p className="text-xs font-bold text-brand-dark-blue truncate">
-                        {user.profile?.registrationType === 'teenager' 
-                          ? (user.profile?.teenagerDetails?.name || 'Registered Teen') 
-                          : `${user.profile?.children?.length || 0} Registered Child${(user.profile?.children?.length || 0) === 1 ? '' : 'ren'}`}
+                        {user.profile?.registrationType === 'adult'
+                          ? `${(user.profile?.otherAdults?.length || 0) + 1} Adult${(user.profile?.otherAdults?.length || 0) + 1 === 1 ? '' : 's'} in Household (No Children)`
+                          : user.profile?.registrationType === 'teenager' 
+                            ? (user.profile?.teenagerDetails?.name || 'Registered Teen') 
+                            : `${user.profile?.children?.length || 0} Registered Child${(user.profile?.children?.length || 0) === 1 ? '' : 'ren'}`}
                       </p>
                     </div>
                   </div>

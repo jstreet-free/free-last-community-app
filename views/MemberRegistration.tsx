@@ -15,7 +15,7 @@ type Step = 'type' | 'parent' | 'teenager' | 'children' | 'consent' | 'link_hous
 
 export const MemberRegistration: React.FC<MemberRegistrationProps> = ({ user, onComplete }) => {
   const [step, setStep] = useState<Step>(user.profile ? 'parent' : 'type');
-  const [registrationType, setRegistrationType] = useState<'family' | 'teenager' | 'friend' | 'individual' | 'household_adult' | null>(() => {
+  const [registrationType, setRegistrationType] = useState<'family' | 'teenager' | 'friend' | 'individual' | 'household_adult' | 'adult' | null>(() => {
     return (user.profile?.registrationType as any) || (user.householdRole === 'adult' ? 'household_adult' : null);
   });
   
@@ -30,6 +30,20 @@ export const MemberRegistration: React.FC<MemberRegistrationProps> = ({ user, on
   const [adultPersonalMobile, setAdultPersonalMobile] = useState('');
   const [adultPersonalName, setAdultPersonalName] = useState(user.name || '');
 
+  // Adult Member Specifics (Adult 18+ with no children)
+  const [adultDob, setAdultDob] = useState(user.profile?.dob || '');
+  const [adultAge, setAdultAge] = useState(user.profile?.age || 0);
+  const [adultEmergencyName, setAdultEmergencyName] = useState(user.profile?.emergencyContactName || '');
+  const [adultEmergencyMobile, setAdultEmergencyMobile] = useState(user.profile?.emergencyContactMobile || '');
+  const [adultEmergencyRelationship, setAdultEmergencyRelationship] = useState(user.profile?.emergencyRelationship || 'Partner / Relative / Friend');
+  const [adultDietaryAllergies, setAdultDietaryAllergies] = useState(user.profile?.dietaryAllergies || '');
+  const [adultMedicalConditions, setAdultMedicalConditions] = useState(user.profile?.medicalConditions || '');
+  const [adultMedication, setAdultMedication] = useState(user.profile?.medication || '');
+  const [adultCanSwim, setAdultCanSwim] = useState(user.profile?.canSwim || false);
+  const [adultSwimDistance, setAdultSwimDistance] = useState(user.profile?.swimDistance || '');
+  const [adultMedicalConsent, setAdultMedicalConsent] = useState(user.profile?.medicalConsent ?? true);
+  const [adultMediaConsent, setAdultMediaConsent] = useState(user.profile?.mediaConsent ?? true);
+
   // Parent / Common Info
   const [parentInfo, setParentInfo] = useState({
     parentName: user.profile?.parentName || user.name || '',
@@ -41,6 +55,7 @@ export const MemberRegistration: React.FC<MemberRegistrationProps> = ({ user, on
     livingWith: user.profile?.livingWith || '',
     ethnicity: user.profile?.ethnicity || '',
     religion: user.profile?.religion || '',
+    gender: user.profile?.gender || '',
   });
 
   // Other Adults in Household
@@ -82,6 +97,7 @@ export const MemberRegistration: React.FC<MemberRegistrationProps> = ({ user, on
       relationship: 'Partner / Spouse',
       mobile: '',
       email: '',
+      gender: '',
       hasOwnAccount: true,
     });
     setIsAddingAdultFormOpen(false);
@@ -117,6 +133,7 @@ export const MemberRegistration: React.FC<MemberRegistrationProps> = ({ user, on
     mediaConsent: user.profile?.teenagerDetails?.mediaConsent || false,
     ethnicity: user.profile?.teenagerDetails?.ethnicity || '',
     religion: user.profile?.teenagerDetails?.religion || '',
+    gender: user.profile?.teenagerDetails?.gender || '',
   });
 
   const getInitialCollectionContacts = (child?: Partial<ChildProfile>) => {
@@ -170,6 +187,7 @@ export const MemberRegistration: React.FC<MemberRegistrationProps> = ({ user, on
     collectionPermissions: ['', '', ''],
     ethnicity: '',
     religion: '',
+    gender: '',
   });
 
   const [editingChildIndex, setEditingChildIndex] = useState<number | null>(null);
@@ -214,6 +232,12 @@ export const MemberRegistration: React.FC<MemberRegistrationProps> = ({ user, on
       setCurrentChild(prev => ({ ...prev, age: calculateAge(prev.dob || '') }));
     }
   }, [currentChild.dob]);
+
+  useEffect(() => {
+    if (adultDob) {
+      setAdultAge(calculateAge(adultDob));
+    }
+  }, [adultDob]);
 
   const handleAddChild = () => {
     setError(null);
@@ -381,6 +405,7 @@ export const MemberRegistration: React.FC<MemberRegistrationProps> = ({ user, on
         livingWith: parentInfo.livingWith,
         ethnicity: parentInfo.ethnicity,
         religion: parentInfo.religion,
+        gender: teenagerInfo.gender || parentInfo.gender,
         otherAdults,
         householdAdults: otherAdults,
         teenagerDetails: teenagerInfo,
@@ -436,6 +461,55 @@ export const MemberRegistration: React.FC<MemberRegistrationProps> = ({ user, on
         children: foundHousehold.profile?.children || [],
         dataConsent
       });
+    } else if (registrationType === 'adult') {
+      if (!parentInfo.parentName.trim()) {
+        setError("Please enter your full name.");
+        return;
+      }
+      if (!parentInfo.parentMobile.trim()) {
+        setError("Please enter your mobile phone number.");
+        return;
+      }
+      if (adultDob) {
+        const calculatedAge = calculateAge(adultDob);
+        if (calculatedAge < 18) {
+          setError("Adult membership is for individuals aged 18 and over. If you are 15-17, please select Teenager registration.");
+          return;
+        }
+      }
+      const householdId = getHouseholdId(user);
+      onComplete({
+        registrationType: 'adult',
+        parentName: parentInfo.parentName.trim(),
+        familyName: parentInfo.familyName.trim() || undefined,
+        address: parentInfo.address.trim(),
+        postcode: parentInfo.postcode.trim(),
+        parentEmail: parentInfo.parentEmail.trim() || user.email || '',
+        parentMobile: parentInfo.parentMobile.trim(),
+        mobileNumber: parentInfo.parentMobile.trim(),
+        livingWith: parentInfo.livingWith.trim(),
+        ethnicity: parentInfo.ethnicity.trim(),
+        religion: parentInfo.religion.trim(),
+        gender: parentInfo.gender || undefined,
+        dob: adultDob || undefined,
+        age: adultDob ? calculateAge(adultDob) : 18,
+        emergencyContactName: adultEmergencyName.trim(),
+        emergencyContactMobile: adultEmergencyMobile.trim(),
+        emergencyRelationship: adultEmergencyRelationship.trim(),
+        dietaryAllergies: adultDietaryAllergies.trim(),
+        medicalConditions: adultMedicalConditions.trim(),
+        medication: adultMedication.trim(),
+        canSwim: adultCanSwim,
+        swimDistance: adultCanSwim ? adultSwimDistance.trim() : '',
+        medicalConsent: adultMedicalConsent,
+        mediaConsent: adultMediaConsent,
+        householdId,
+        householdRole: 'primary',
+        otherAdults,
+        householdAdults: otherAdults,
+        children: [],
+        dataConsent
+      });
     } else {
       if (children.length === 0) {
         setError("Please add at least one child to your family registration.");
@@ -453,6 +527,7 @@ export const MemberRegistration: React.FC<MemberRegistrationProps> = ({ user, on
         livingWith: parentInfo.livingWith,
         ethnicity: parentInfo.ethnicity,
         religion: parentInfo.religion,
+        gender: parentInfo.gender || undefined,
         householdId,
         householdRole: 'primary',
         otherAdults,
@@ -507,19 +582,19 @@ export const MemberRegistration: React.FC<MemberRegistrationProps> = ({ user, on
                 Choose the registration option that best describes you today.
               </p>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {/* Option 1: Family Registration */}
               <button 
                 type="button"
                 onClick={() => { setRegistrationType('family'); setStep('parent'); }}
-                className="group p-8 bg-white border-4 border-gray-100 rounded-[2.5rem] hover:border-brand-orange transition-all text-left shadow-lg hover:shadow-2xl active:scale-95 flex flex-col justify-between"
+                className="group p-6 sm:p-7 bg-white border-4 border-gray-100 rounded-[2.5rem] hover:border-brand-orange transition-all text-left shadow-lg hover:shadow-2xl active:scale-95 flex flex-col justify-between"
               >
                 <div>
-                  <div className="w-14 h-14 bg-orange-100 rounded-2xl flex items-center justify-center mb-5 text-brand-orange group-hover:scale-110 transition-transform">
-                    <Icons.Users className="w-7 h-7" />
+                  <div className="w-13 h-13 bg-orange-100 rounded-2xl flex items-center justify-center mb-5 text-brand-orange group-hover:scale-110 transition-transform">
+                    <Icons.Users className="w-6 h-6" />
                   </div>
-                  <span className="text-[10px] font-black uppercase tracking-widest text-brand-orange block mb-1">Primary Account</span>
-                  <h3 className="text-xl font-bold brand-heading uppercase mb-2 text-brand-dark-blue">Family Registration</h3>
+                  <span className="text-[10px] font-black uppercase tracking-widest text-brand-orange block mb-1">Primary Family</span>
+                  <h3 className="text-lg font-bold brand-heading uppercase mb-2 text-brand-dark-blue">Family Registration</h3>
                   <p className="text-gray-500 text-xs leading-relaxed">
                     Register yourself as a parent/guardian, add your children, and manage your family household.
                   </p>
@@ -529,20 +604,41 @@ export const MemberRegistration: React.FC<MemberRegistrationProps> = ({ user, on
                 </div>
               </button>
 
-              {/* Option 2: Join Existing Household (Adult) */}
+              {/* Option 2: Adult Membership (Over 18, No Children) */}
+              <button 
+                type="button"
+                onClick={() => { setRegistrationType('adult'); setStep('parent'); }}
+                className="group p-6 sm:p-7 bg-white border-4 border-purple-100 rounded-[2.5rem] hover:border-purple-600 transition-all text-left shadow-lg hover:shadow-2xl active:scale-95 flex flex-col justify-between"
+              >
+                <div>
+                  <div className="w-13 h-13 bg-purple-100 rounded-2xl flex items-center justify-center mb-5 text-purple-600 group-hover:scale-110 transition-transform">
+                    <Icons.User className="w-6 h-6" />
+                  </div>
+                  <span className="text-[10px] font-black uppercase tracking-widest text-purple-600 block mb-1">Adult 18+ • No Children</span>
+                  <h3 className="text-lg font-bold brand-heading uppercase mb-2 text-brand-dark-blue">Adult Membership</h3>
+                  <p className="text-gray-500 text-xs leading-relaxed">
+                    Over 18 with no dependent children? Register yourself and any other adults living with you — no children details required.
+                  </p>
+                </div>
+                <div className="mt-6 pt-4 border-t border-purple-50 flex items-center text-xs font-bold text-purple-700 uppercase tracking-wider">
+                  <span>Start Adult Account</span> &rarr;
+                </div>
+              </button>
+
+              {/* Option 3: Join Existing Household (Adult) */}
               <button 
                 type="button"
                 onClick={() => { setRegistrationType('household_adult'); setStep('link_household'); }}
-                className="group p-8 bg-white border-4 border-emerald-100 rounded-[2.5rem] hover:border-emerald-500 transition-all text-left shadow-lg hover:shadow-2xl active:scale-95 flex flex-col justify-between"
+                className="group p-6 sm:p-7 bg-white border-4 border-emerald-100 rounded-[2.5rem] hover:border-emerald-500 transition-all text-left shadow-lg hover:shadow-2xl active:scale-95 flex flex-col justify-between"
               >
                 <div>
-                  <div className="w-14 h-14 bg-emerald-100 rounded-2xl flex items-center justify-center mb-5 text-emerald-600 group-hover:scale-110 transition-transform">
-                    <Icons.UserPlus className="w-7 h-7" />
+                  <div className="w-13 h-13 bg-emerald-100 rounded-2xl flex items-center justify-center mb-5 text-emerald-600 group-hover:scale-110 transition-transform">
+                    <Icons.UserPlus className="w-6 h-6" />
                   </div>
                   <span className="text-[10px] font-black uppercase tracking-widest text-emerald-600 block mb-1">Household Member</span>
-                  <h3 className="text-xl font-bold brand-heading uppercase mb-2 text-brand-dark-blue">Join Existing Household</h3>
+                  <h3 className="text-lg font-bold brand-heading uppercase mb-2 text-brand-dark-blue">Join Existing Household</h3>
                   <p className="text-gray-500 text-xs leading-relaxed">
-                    Partner or adult in an already registered household? Link your individual account to your family account to book activities for the kids!
+                    Partner or adult in an already registered household? Link your account to your family to book activities!
                   </p>
                 </div>
                 <div className="mt-6 pt-4 border-t border-emerald-50 flex items-center text-xs font-bold text-emerald-600 uppercase tracking-wider">
@@ -550,18 +646,18 @@ export const MemberRegistration: React.FC<MemberRegistrationProps> = ({ user, on
                 </div>
               </button>
 
-              {/* Option 3: Teenager (15+) */}
+              {/* Option 4: Teenager (15+) */}
               <button 
                 type="button"
                 onClick={() => { setRegistrationType('teenager'); setStep('parent'); }}
-                className="group p-8 bg-white border-4 border-gray-100 rounded-[2.5rem] hover:border-brand-light-blue transition-all text-left shadow-lg hover:shadow-2xl active:scale-95 flex flex-col justify-between"
+                className="group p-6 sm:p-7 bg-white border-4 border-gray-100 rounded-[2.5rem] hover:border-brand-light-blue transition-all text-left shadow-lg hover:shadow-2xl active:scale-95 flex flex-col justify-between"
               >
                 <div>
-                  <div className="w-14 h-14 bg-sky-100 rounded-2xl flex items-center justify-center mb-5 text-brand-light-blue group-hover:scale-110 transition-transform">
-                    <Icons.Activity className="w-7 h-7" />
+                  <div className="w-13 h-13 bg-sky-100 rounded-2xl flex items-center justify-center mb-5 text-brand-light-blue group-hover:scale-110 transition-transform">
+                    <Icons.Activity className="w-6 h-6" />
                   </div>
                   <span className="text-[10px] font-black uppercase tracking-widest text-brand-light-blue block mb-1">Youth 15+</span>
-                  <h3 className="text-xl font-bold brand-heading uppercase mb-2 text-brand-dark-blue">Teenager (15+)</h3>
+                  <h3 className="text-lg font-bold brand-heading uppercase mb-2 text-brand-dark-blue">Teenager (15+)</h3>
                   <p className="text-gray-500 text-xs leading-relaxed">
                     Register yourself as an individual youth member (for young people aged 15 and over attending sessions).
                   </p>
@@ -577,10 +673,25 @@ export const MemberRegistration: React.FC<MemberRegistrationProps> = ({ user, on
       case 'parent':
         return (
           <div className="space-y-8 animate-fadeIn">
-            <SectionTitle icon={<Icons.User />} title={registrationType === 'family' ? "Family & Parent Info" : "Parent/Guardian Contact"} />
+            <SectionTitle icon={<Icons.User />} title={registrationType === 'adult' ? "Adult Member Details" : (registrationType === 'family' ? "Family & Parent Info" : "Parent/Guardian Contact")} />
+            
+            {registrationType === 'adult' && (
+              <div className="p-5 bg-purple-50/70 border-2 border-purple-200 rounded-3xl flex items-start gap-3.5">
+                <div className="w-9 h-9 rounded-xl bg-purple-200/80 text-purple-700 flex items-center justify-center shrink-0 mt-0.5">
+                  <Icons.User className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="text-xs font-bold text-purple-900 brand-heading uppercase tracking-wider">Adult Membership (Over 18, No Children)</h4>
+                  <p className="text-xs text-purple-700 font-light mt-0.5 leading-relaxed">
+                    You are signing up as an adult member without dependent children. You only need to fill in information about yourself and any other adults living with you. No children information is required.
+                  </p>
+                </div>
+              </div>
+            )}
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className={registrationType === 'family' ? 'md:col-span-1' : 'md:col-span-2'}>
-                <InputLabel>Parent/Guardian Full Name</InputLabel>
+                <InputLabel>{registrationType === 'adult' ? "Your Full Name *" : "Parent/Guardian Full Name *"}</InputLabel>
                 <input 
                   type="text" required
                   className="w-full p-4 bg-gray-50 border-2 border-gray-100 rounded-xl focus:border-brand-orange outline-none font-bold"
@@ -589,6 +700,46 @@ export const MemberRegistration: React.FC<MemberRegistrationProps> = ({ user, on
                   placeholder="e.g. John Smith"
                 />
               </div>
+
+              {registrationType === 'adult' && (
+                <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50/80 p-5 rounded-2xl border border-slate-200/70">
+                  <div>
+                    <InputLabel>Date of Birth * (Must be 18 or older)</InputLabel>
+                    <input 
+                      type="date" required
+                      className="w-full p-4 bg-white border-2 border-gray-100 rounded-xl focus:border-brand-orange outline-none font-bold text-xs"
+                      value={adultDob}
+                      onChange={e => {
+                        setAdultDob(e.target.value);
+                        const a = calculateAge(e.target.value);
+                        setAdultAge(a);
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <InputLabel>Age Verification</InputLabel>
+                    <div className={`p-3.5 rounded-xl border font-bold text-xs flex items-center justify-between ${
+                      adultDob 
+                        ? (adultAge >= 18 ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-rose-50 border-rose-300 text-rose-800')
+                        : 'bg-slate-100 border-slate-200 text-slate-500'
+                    }`}>
+                      <span>{adultDob ? `${adultAge} years old` : 'Enter Date of Birth'}</span>
+                      {adultDob && adultAge >= 18 && (
+                        <span className="text-[10px] uppercase font-black px-2 py-0.5 bg-emerald-200 text-emerald-900 rounded">Over 18 (Eligible)</span>
+                      )}
+                      {adultDob && adultAge < 18 && (
+                        <span className="text-[10px] uppercase font-black px-2 py-0.5 bg-rose-200 text-rose-900 rounded">Under 18</span>
+                      )}
+                    </div>
+                    {adultDob && adultAge < 18 && (
+                      <p className="text-[11px] text-rose-600 font-semibold mt-1">
+                        ⚠️ Adult membership is strictly for individuals aged 18 and over. If you are 15-17, please select Teenager registration.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {registrationType === 'family' && (
                 <div className="md:col-span-1">
                   <InputLabel>Family Name</InputLabel>
@@ -612,7 +763,7 @@ export const MemberRegistration: React.FC<MemberRegistrationProps> = ({ user, on
                 />
               </div>
               <div className="md:col-span-1">
-                <InputLabel>Home Postcode</InputLabel>
+                <InputLabel>Home Postcode (B7 or Nechells)</InputLabel>
                 <input 
                   type="text" required
                   className="w-full p-4 bg-gray-50 border-2 border-gray-100 rounded-xl focus:border-brand-orange outline-none font-bold"
@@ -622,7 +773,7 @@ export const MemberRegistration: React.FC<MemberRegistrationProps> = ({ user, on
                 />
               </div>
               <div>
-                <InputLabel>Parent/Guardian Email</InputLabel>
+                <InputLabel>{registrationType === 'adult' ? "Your Email Address *" : "Parent/Guardian Email *"}</InputLabel>
                 <input 
                   type="email" required
                   className="w-full p-4 bg-gray-50 border-2 border-gray-100 rounded-xl focus:border-brand-orange outline-none font-bold"
@@ -631,16 +782,17 @@ export const MemberRegistration: React.FC<MemberRegistrationProps> = ({ user, on
                 />
               </div>
               <div>
-                <InputLabel>Parent/Guardian Mobile</InputLabel>
+                <InputLabel>{registrationType === 'adult' ? "Your Mobile Phone Number *" : "Parent/Guardian Mobile *"}</InputLabel>
                 <input 
                   type="tel" required
                   className="w-full p-4 bg-gray-50 border-2 border-gray-100 rounded-xl focus:border-brand-orange outline-none font-bold"
                   value={parentInfo.parentMobile}
                   onChange={e => setParentInfo({...parentInfo, parentMobile: e.target.value})}
+                  placeholder="e.g. 07123 456789"
                 />
               </div>
               <div className="md:col-span-2">
-                <InputLabel>Who lives in the house? (e.g. Parents, Siblings, Grandparents)</InputLabel>
+                <InputLabel>Who lives in the house? (e.g. Partner, Housemates, Relatives)</InputLabel>
                 <input 
                   type="text" required
                   className="w-full p-4 bg-gray-50 border-2 border-gray-100 rounded-xl focus:border-brand-orange outline-none font-bold"
@@ -668,6 +820,113 @@ export const MemberRegistration: React.FC<MemberRegistrationProps> = ({ user, on
                   placeholder="e.g. Christian, None"
                 />
               </div>
+              <div>
+                <InputLabel>Gender</InputLabel>
+                <select
+                  className="w-full p-4 bg-gray-50 border-2 border-gray-100 rounded-xl focus:border-brand-orange outline-none font-bold"
+                  value={parentInfo.gender || ''}
+                  onChange={e => setParentInfo({...parentInfo, gender: e.target.value})}
+                >
+                  <option value="">Select gender...</option>
+                  <option value="Female">Female</option>
+                  <option value="Male">Male</option>
+                  <option value="Non-binary">Non-binary</option>
+                  <option value="Other">Other</option>
+                  <option value="Prefer not to say">Prefer not to say</option>
+                </select>
+              </div>
+
+              {registrationType === 'adult' && (
+                <div className="md:col-span-2 pt-6 border-t border-slate-200 space-y-4">
+                  <h4 className="text-xs font-black uppercase tracking-widest text-brand-dark-blue flex items-center gap-2">
+                    <Icons.PhoneCall className="w-4 h-4 text-brand-orange" />
+                    Emergency Contact Details
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <InputLabel>Emergency Contact Full Name *</InputLabel>
+                      <input 
+                        type="text" required
+                        className="w-full p-3.5 bg-gray-50 border-2 border-gray-100 rounded-xl focus:border-brand-orange outline-none font-bold text-xs"
+                        value={adultEmergencyName}
+                        onChange={e => setAdultEmergencyName(e.target.value)}
+                        placeholder="e.g. Sarah Smith"
+                      />
+                    </div>
+                    <div>
+                      <InputLabel>Relationship to You</InputLabel>
+                      <input 
+                        type="text"
+                        className="w-full p-3.5 bg-gray-50 border-2 border-gray-100 rounded-xl focus:border-brand-orange outline-none font-bold text-xs"
+                        value={adultEmergencyRelationship}
+                        onChange={e => setAdultEmergencyRelationship(e.target.value)}
+                        placeholder="e.g. Partner, Parent, Friend"
+                      />
+                    </div>
+                    <div>
+                      <InputLabel>Emergency Mobile Number *</InputLabel>
+                      <input 
+                        type="tel" required
+                        className="w-full p-3.5 bg-gray-50 border-2 border-gray-100 rounded-xl focus:border-brand-orange outline-none font-bold text-xs"
+                        value={adultEmergencyMobile}
+                        onChange={e => setAdultEmergencyMobile(e.target.value)}
+                        placeholder="e.g. 07123 456789"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {registrationType === 'adult' && (
+                <div className="md:col-span-2 pt-6 border-t border-slate-200 space-y-4">
+                  <h4 className="text-xs font-black uppercase tracking-widest text-brand-dark-blue flex items-center gap-2">
+                    <Icons.Activity className="w-4 h-4 text-emerald-600" />
+                    Health, Dietary & Activity Info
+                  </h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <InputLabel>Dietary Requirements & Allergies (Optional)</InputLabel>
+                      <textarea 
+                        rows={2}
+                        className="w-full p-3.5 bg-gray-50 border-2 border-gray-100 rounded-xl focus:border-brand-orange outline-none font-light text-xs"
+                        value={adultDietaryAllergies}
+                        onChange={e => setAdultDietaryAllergies(e.target.value)}
+                        placeholder="e.g. Vegetarian, Nut allergy, None"
+                      />
+                    </div>
+                    <div>
+                      <InputLabel>Medical Conditions or Medication (Optional)</InputLabel>
+                      <textarea 
+                        rows={2}
+                        className="w-full p-3.5 bg-gray-50 border-2 border-gray-100 rounded-xl focus:border-brand-orange outline-none font-light text-xs"
+                        value={adultMedicalConditions}
+                        onChange={e => setAdultMedicalConditions(e.target.value)}
+                        placeholder="e.g. Asthma, None"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-4 pt-2">
+                    <label className="flex items-center gap-3 cursor-pointer">
+                      <input 
+                        type="checkbox"
+                        className="w-5 h-5 accent-brand-orange"
+                        checked={adultCanSwim}
+                        onChange={e => setAdultCanSwim(e.target.checked)}
+                      />
+                      <span className="text-xs font-bold text-brand-dark-blue brand-heading">Can you swim?</span>
+                    </label>
+                    {adultCanSwim && (
+                      <input 
+                        type="text"
+                        placeholder="Estimated distance (e.g. 25m, 50m+)"
+                        className="p-2.5 bg-gray-50 border-2 border-gray-100 rounded-xl outline-none text-xs flex-1 max-w-xs"
+                        value={adultSwimDistance}
+                        onChange={e => setAdultSwimDistance(e.target.value)}
+                      />
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Household & Family Members Section */}
@@ -954,6 +1213,21 @@ export const MemberRegistration: React.FC<MemberRegistrationProps> = ({ user, on
                             onChange={e => setCurrentAdult({ ...currentAdult, email: e.target.value })}
                           />
                         </div>
+                        <div>
+                          <InputLabel>Gender</InputLabel>
+                          <select
+                            className="w-full p-3 bg-gray-50 border-2 border-gray-100 rounded-xl focus:border-brand-orange outline-none font-bold text-xs"
+                            value={currentAdult.gender || ''}
+                            onChange={e => setCurrentAdult({ ...currentAdult, gender: e.target.value })}
+                          >
+                            <option value="">Select gender...</option>
+                            <option value="Female">Female</option>
+                            <option value="Male">Male</option>
+                            <option value="Non-binary">Non-binary</option>
+                            <option value="Other">Other</option>
+                            <option value="Prefer not to say">Prefer not to say</option>
+                          </select>
+                        </div>
                       </div>
 
                       {/* Individual Account Linking Option */}
@@ -998,11 +1272,291 @@ export const MemberRegistration: React.FC<MemberRegistrationProps> = ({ user, on
               </div>
             )}
 
+            {/* Other Adults in Household for Adult Membership (18+, No Children) */}
+            {registrationType === 'adult' && (
+              <div className="pt-8 border-t-2 border-slate-100 space-y-8">
+                {/* Section Header */}
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-gradient-to-r from-purple-50/70 via-slate-50 to-indigo-50/70 p-6 rounded-3xl border border-purple-200">
+                  <div>
+                    <h4 className="text-lg font-bold brand-heading uppercase tracking-widest text-brand-dark-blue flex items-center gap-2">
+                      <Icons.Users className="w-5 h-5 text-purple-600" />
+                      Other Adults Living with You ({otherAdults.length})
+                    </h4>
+                    <p className="text-xs text-slate-500 font-light mt-1 max-w-xl">
+                      If any other adults live with you (partner, spouse, housemate, older relative 18+), add them here so they can be registered or have their own linked login to book adult activities.
+                    </p>
+                  </div>
+                  {!isAddingAdultFormOpen && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCurrentAdult({
+                          name: '',
+                          relationship: 'Partner / Spouse',
+                          mobile: '',
+                          email: '',
+                          hasOwnAccount: true,
+                        });
+                        setEditingAdultIndex(null);
+                        setIsAddingAdultFormOpen(true);
+                      }}
+                      className="flex items-center gap-2 px-5 py-2.5 bg-purple-700 hover:bg-purple-800 text-white rounded-xl text-xs font-bold brand-heading uppercase tracking-wider hover:brightness-110 active:scale-95 transition-all shadow-md shrink-0"
+                    >
+                      <Icons.UserPlus className="w-4 h-4" />
+                      Add Adult {otherAdults.length > 0 && `(${otherAdults.length})`}
+                    </button>
+                  )}
+                </div>
+
+                {/* Sub-section: Other Adults List */}
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center">
+                    <h5 className="text-xs font-black uppercase tracking-widest text-brand-dark-blue flex items-center gap-2">
+                      <span>👤</span> Other Adults Living in Household ({otherAdults.length})
+                    </h5>
+                    {!isAddingAdultFormOpen && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCurrentAdult({
+                            name: '',
+                            relationship: 'Partner / Spouse',
+                            mobile: '',
+                            email: '',
+                            hasOwnAccount: true,
+                          });
+                          setEditingAdultIndex(null);
+                          setIsAddingAdultFormOpen(true);
+                        }}
+                        className="text-xs text-purple-700 hover:text-purple-900 font-bold uppercase tracking-wider flex items-center gap-1"
+                      >
+                        <Icons.Plus className="w-3.5 h-3.5" /> Add Another Adult
+                      </button>
+                    )}
+                  </div>
+
+                  {otherAdults.length === 0 ? (
+                    <div className="p-6 bg-slate-50 border border-dashed border-slate-200 rounded-3xl flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+                      <div className="space-y-1">
+                        <p className="text-xs font-bold text-slate-700 brand-heading uppercase">No Other Adults Added</p>
+                        <p className="text-xs text-slate-500 font-light">
+                          If you live on your own, you do not need to add anyone else — proceed directly to the Next Step below.
+                        </p>
+                      </div>
+                      {!isAddingAdultFormOpen && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCurrentAdult({
+                              name: '',
+                              relationship: 'Partner / Spouse',
+                              mobile: '',
+                              email: '',
+                              hasOwnAccount: true,
+                            });
+                            setEditingAdultIndex(null);
+                            setIsAddingAdultFormOpen(true);
+                          }}
+                          className="px-4 py-2 bg-slate-200 hover:bg-purple-700 hover:text-white text-slate-700 rounded-xl text-xs font-bold uppercase tracking-wider shrink-0 transition-all"
+                        >
+                          + Add Adult
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {otherAdults.map((adult, idx) => (
+                        <div key={idx} className="p-4 bg-white border-2 border-slate-100 hover:border-slate-200 rounded-2xl flex items-start justify-between shadow-sm">
+                          <div className="space-y-1">
+                            <span className="text-[10px] font-black uppercase tracking-wider text-purple-700 block">
+                              {adult.relationship || 'Household Adult'}
+                            </span>
+                            <h5 className="font-bold text-sm text-brand-dark-blue brand-heading">{adult.name}</h5>
+                            <div className="text-xs text-slate-500 font-mono space-y-0.5">
+                              {adult.mobile && <p>📞 {adult.mobile}</p>}
+                              {adult.email && <p>✉️ {adult.email}</p>}
+                            </div>
+                            {adult.hasOwnAccount ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 mt-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-md text-[10px] font-bold">
+                                🔗 Individual Account Enabled
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 mt-1 bg-slate-100 text-slate-600 rounded-md text-[10px]">
+                                Contact Only
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleStartEditAdult(idx)}
+                              className="px-2.5 py-1.5 bg-slate-100 hover:bg-purple-700 hover:text-white text-slate-700 rounded-lg text-[9px] font-bold uppercase tracking-wider transition-colors"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveAdult(idx)}
+                              className="px-2.5 py-1.5 bg-red-50 hover:bg-red-500 hover:text-white text-red-500 rounded-lg text-[9px] font-bold uppercase tracking-wider transition-colors"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Inline Add/Edit Adult Form */}
+                  {isAddingAdultFormOpen && (
+                    <div className="p-6 bg-white border-2 border-purple-300 rounded-3xl space-y-5 shadow-sm">
+                      <div className="flex justify-between items-center pb-2 border-b border-gray-100">
+                        <h5 className="text-sm font-bold brand-heading uppercase tracking-wider text-purple-700 flex items-center gap-2">
+                          <Icons.UserPlus className="w-4 h-4" />
+                          {editingAdultIndex !== null ? `Edit Adult: ${currentAdult.name}` : 'Add Other Adult Living in Household'}
+                        </h5>
+                        <button
+                          type="button"
+                          onClick={() => setIsAddingAdultFormOpen(false)}
+                          className="text-xs text-gray-400 hover:text-gray-600 font-bold uppercase"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <InputLabel>Adult's Full Name *</InputLabel>
+                          <input
+                            type="text"
+                            placeholder="e.g. Jane Smith"
+                            className="w-full p-3 bg-gray-50 border-2 border-gray-100 rounded-xl focus:border-purple-600 outline-none font-bold text-xs"
+                            value={currentAdult.name}
+                            onChange={e => setCurrentAdult({ ...currentAdult, name: e.target.value })}
+                          />
+                        </div>
+                        <div>
+                          <InputLabel>Relationship / Role</InputLabel>
+                          <input
+                            type="text"
+                            placeholder="e.g. Partner, Spouse, Housemate, Sibling 18+"
+                            className="w-full p-3 bg-gray-50 border-2 border-gray-100 rounded-xl focus:border-purple-600 outline-none font-bold text-xs"
+                            value={currentAdult.relationship}
+                            onChange={e => setCurrentAdult({ ...currentAdult, relationship: e.target.value })}
+                          />
+                        </div>
+                        <div>
+                          <InputLabel>Mobile Number (For Emergency / Booking SMS)</InputLabel>
+                          <input
+                            type="tel"
+                            placeholder="e.g. 07123 456789"
+                            className="w-full p-3 bg-gray-50 border-2 border-gray-100 rounded-xl focus:border-purple-600 outline-none font-bold text-xs"
+                            value={currentAdult.mobile || ''}
+                            onChange={e => setCurrentAdult({ ...currentAdult, mobile: e.target.value })}
+                          />
+                        </div>
+                        <div>
+                          <InputLabel>Email Address (For Account Login & Booking Notifications)</InputLabel>
+                          <input
+                            type="email"
+                            placeholder="e.g. jane@example.com"
+                            className="w-full p-3 bg-gray-50 border-2 border-gray-100 rounded-xl focus:border-purple-600 outline-none font-bold text-xs"
+                            value={currentAdult.email || ''}
+                            onChange={e => setCurrentAdult({ ...currentAdult, email: e.target.value })}
+                          />
+                        </div>
+                        <div>
+                          <InputLabel>Gender</InputLabel>
+                          <select
+                            className="w-full p-3 bg-gray-50 border-2 border-gray-100 rounded-xl focus:border-purple-600 outline-none font-bold text-xs"
+                            value={currentAdult.gender || ''}
+                            onChange={e => setCurrentAdult({ ...currentAdult, gender: e.target.value })}
+                          >
+                            <option value="">Select gender...</option>
+                            <option value="Female">Female</option>
+                            <option value="Male">Male</option>
+                            <option value="Non-binary">Non-binary</option>
+                            <option value="Other">Other</option>
+                            <option value="Prefer not to say">Prefer not to say</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      {/* Individual Account Linking Option */}
+                      <div className="p-4 bg-purple-50/60 border border-purple-100 rounded-2xl">
+                        <label className="flex items-start gap-3 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            className="mt-0.5 w-4 h-4 accent-purple-700"
+                            checked={currentAdult.hasOwnAccount ?? true}
+                            onChange={e => setCurrentAdult({ ...currentAdult, hasOwnAccount: e.target.checked })}
+                          />
+                          <div className="text-xs">
+                            <span className="font-bold text-brand-dark-blue block">
+                              Enable individual login account for this adult
+                            </span>
+                            <p className="text-slate-500 font-light mt-0.5">
+                              Allows {currentAdult.name || 'this adult'} to sign into free@last with their own email to book adult sessions while sharing household contact records.
+                            </p>
+                          </div>
+                        </label>
+                      </div>
+
+                      <div className="flex justify-end gap-3 pt-2">
+                        <button
+                          type="button"
+                          onClick={() => setIsAddingAdultFormOpen(false)}
+                          className="px-4 py-2 bg-gray-100 text-gray-600 rounded-xl text-xs font-bold uppercase"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleSaveAdult}
+                          className="px-6 py-2 bg-purple-700 text-white rounded-xl text-xs font-bold brand-heading uppercase tracking-wider hover:brightness-110 shadow-sm"
+                        >
+                          {editingAdultIndex !== null ? 'Save Changes' : 'Save Adult'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
             <div className="flex justify-between pt-8">
               <button type="button" onClick={() => setStep('type')} className="text-gray-400 font-bold brand-heading uppercase tracking-widest hover:text-gray-600">Back</button>
               <button 
                 type="button" 
-                onClick={() => setStep(registrationType === 'family' ? 'children' : 'teenager')}
+                onClick={() => {
+                  setError(null);
+                  if (registrationType === 'adult') {
+                    if (!parentInfo.parentName.trim()) {
+                      setError("Please enter your full name.");
+                      return;
+                    }
+                    if (!parentInfo.address.trim() || !parentInfo.postcode.trim()) {
+                      setError("Please enter your address and postcode.");
+                      return;
+                    }
+                    if (!parentInfo.parentMobile.trim()) {
+                      setError("Please enter your contact mobile number.");
+                      return;
+                    }
+                    if (adultDob) {
+                      const calculatedAge = calculateAge(adultDob);
+                      if (calculatedAge < 18) {
+                        setError("Adult membership is for individuals aged 18 and over. If you are 15-17, please select Teenager registration.");
+                        return;
+                      }
+                    }
+                    setStep('consent');
+                  } else if (registrationType === 'family') {
+                    setStep('children');
+                  } else {
+                    setStep('teenager');
+                  }
+                }}
                 style={{ backgroundColor: COLORS.secondary }}
                 className="text-white px-12 py-4 rounded-xl font-bold shadow-lg hover:brightness-110 active:scale-95 transition-all brand-heading uppercase tracking-widest"
               >
@@ -1082,6 +1636,21 @@ export const MemberRegistration: React.FC<MemberRegistrationProps> = ({ user, on
                   onChange={e => setTeenagerInfo({...teenagerInfo, religion: e.target.value})}
                   placeholder="e.g. Christian, None"
                 />
+              </div>
+              <div>
+                <InputLabel>Gender</InputLabel>
+                <select
+                  className="w-full p-4 bg-gray-50 border-2 border-gray-100 rounded-xl focus:border-brand-orange outline-none font-bold"
+                  value={teenagerInfo.gender || ''}
+                  onChange={e => setTeenagerInfo({...teenagerInfo, gender: e.target.value})}
+                >
+                  <option value="">Select gender...</option>
+                  <option value="Female">Female</option>
+                  <option value="Male">Male</option>
+                  <option value="Non-binary">Non-binary</option>
+                  <option value="Other">Other</option>
+                  <option value="Prefer not to say">Prefer not to say</option>
+                </select>
               </div>
               <div className="md:col-span-2">
                 <InputLabel>School / College / Employment</InputLabel>
@@ -1402,6 +1971,21 @@ export const MemberRegistration: React.FC<MemberRegistrationProps> = ({ user, on
                       placeholder="e.g. Christian, None"
                     />
                   </div>
+                  <div>
+                    <InputLabel>Gender</InputLabel>
+                    <select
+                      className="w-full p-4 bg-gray-50 border-2 border-gray-100 rounded-xl focus:border-brand-orange outline-none font-bold"
+                      value={currentChild.gender || ''}
+                      onChange={e => setCurrentChild({...currentChild, gender: e.target.value})}
+                    >
+                      <option value="">Select gender...</option>
+                      <option value="Female">Female</option>
+                      <option value="Male">Male</option>
+                      <option value="Non-binary">Non-binary</option>
+                      <option value="Other">Other</option>
+                      <option value="Prefer not to say">Prefer not to say</option>
+                    </select>
+                  </div>
                   <div className="md:col-span-2">
                     <InputLabel>School / College</InputLabel>
                     <input 
@@ -1677,7 +2261,7 @@ export const MemberRegistration: React.FC<MemberRegistrationProps> = ({ user, on
             </div>
 
             <div className="flex justify-between pt-8">
-              <button type="button" onClick={() => setStep(registrationType === 'family' ? 'children' : 'teenager')} className="text-gray-400 font-bold brand-heading uppercase tracking-widest hover:text-gray-600">Back</button>
+              <button type="button" onClick={() => setStep(registrationType === 'family' ? 'children' : (registrationType === 'teenager' ? 'teenager' : 'parent'))} className="text-gray-400 font-bold brand-heading uppercase tracking-widest hover:text-gray-600">Back</button>
               <button 
                 type="submit"
                 style={{ backgroundColor: COLORS.orange }}
@@ -1922,7 +2506,15 @@ export const MemberRegistration: React.FC<MemberRegistrationProps> = ({ user, on
           </div>
           <h1 className="text-2xl md:text-4xl font-bold brand-heading uppercase tracking-widest mb-1 md:mb-2">Member Registration</h1>
           <div className="flex justify-center gap-1.5 md:gap-2 mt-2 md:mt-4">
-            {(['type', 'parent', registrationType === 'family' ? 'children' : 'teenager', 'consent'] as Step[]).map((s, idx) => (
+            {((registrationType === 'adult' 
+                ? ['type', 'parent', 'consent'] 
+                : (registrationType === 'family' 
+                    ? ['type', 'parent', 'children', 'consent'] 
+                    : (registrationType === 'household_adult' 
+                        ? ['type', 'link_household'] 
+                        : ['type', 'parent', 'teenager', 'consent'])
+                  )
+              ) as Step[]).map((s, idx) => (
               <div 
                 key={s} 
                 className={`h-1 md:h-1.5 rounded-full transition-all duration-500 ${

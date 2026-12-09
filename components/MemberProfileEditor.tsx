@@ -33,6 +33,7 @@ export const MemberProfileEditor: React.FC<MemberProfileEditorProps> = ({ user, 
   const [livingWith, setLivingWith] = useState(user.profile?.livingWith || '');
   const [ethnicity, setEthnicity] = useState(user.profile?.ethnicity || '');
   const [religion, setReligion] = useState(user.profile?.religion || '');
+  const [gender, setGender] = useState(user.profile?.gender || '');
 
   // Other Adults in Household
   const [otherAdults, setOtherAdults] = useState<HouseholdAdult[]>(() => {
@@ -140,6 +141,7 @@ export const MemberProfileEditor: React.FC<MemberProfileEditorProps> = ({ user, 
     collectionPermissions: ['', '', ''],
     ethnicity: '',
     religion: '',
+    gender: '',
   });
 
   // Teenager state
@@ -161,6 +163,7 @@ export const MemberProfileEditor: React.FC<MemberProfileEditorProps> = ({ user, 
     mediaConsent: user.profile?.teenagerDetails?.mediaConsent ?? user.profile?.mediaConsent ?? true,
     ethnicity: user.profile?.teenagerDetails?.ethnicity || '',
     religion: user.profile?.teenagerDetails?.religion || '',
+    gender: user.profile?.teenagerDetails?.gender || '',
   });
 
   const calculateAge = (dob: string) => {
@@ -232,6 +235,7 @@ export const MemberProfileEditor: React.FC<MemberProfileEditorProps> = ({ user, 
       collectionPermissions: legacyPerms,
       ethnicity: currentChild.ethnicity || '',
       religion: currentChild.religion || '',
+      gender: currentChild.gender || '',
     };
 
     if (editingChildIndex !== null) {
@@ -303,6 +307,7 @@ export const MemberProfileEditor: React.FC<MemberProfileEditorProps> = ({ user, 
           livingWith: livingWith.trim(),
           ethnicity: (teenagerDetails.ethnicity || ethnicity).trim(),
           religion: (teenagerDetails.religion || religion).trim(),
+          gender: (teenagerDetails.gender || gender).trim(),
           otherAdults,
           householdAdults: otherAdults,
           dataConsent: user.profile?.dataConsent ?? true,
@@ -332,6 +337,7 @@ export const MemberProfileEditor: React.FC<MemberProfileEditorProps> = ({ user, 
           livingWith: livingWith.trim(),
           ethnicity: ethnicity.trim(),
           religion: religion.trim(),
+          gender: gender.trim(),
           otherAdults,
           householdAdults: otherAdults,
           dataConsent: user.profile?.dataConsent ?? true,
@@ -357,6 +363,7 @@ export const MemberProfileEditor: React.FC<MemberProfileEditorProps> = ({ user, 
           livingWith: livingWith.trim(),
           ethnicity: ethnicity.trim(),
           religion: religion.trim(),
+          gender: gender.trim(),
           otherAdults,
           householdAdults: otherAdults,
           emergencyContactName: emergencyContactName.trim(),
@@ -661,6 +668,24 @@ export const MemberProfileEditor: React.FC<MemberProfileEditorProps> = ({ user, 
                       placeholder="e.g. Muslim, Christian, Sikh, None"
                     />
                   </div>
+
+                  <div>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 block mb-2">
+                      Gender
+                    </label>
+                    <select
+                      className="w-full p-4 bg-slate-50 border-2 border-slate-100 rounded-xl focus:border-brand-orange outline-none font-bold text-brand-dark-blue text-sm"
+                      value={gender}
+                      onChange={e => setGender(e.target.value)}
+                    >
+                      <option value="">Select gender...</option>
+                      <option value="Female">Female</option>
+                      <option value="Male">Male</option>
+                      <option value="Non-binary">Non-binary</option>
+                      <option value="Other">Other</option>
+                      <option value="Prefer not to say">Prefer not to say</option>
+                    </select>
+                  </div>
                 </div>
               </div>
             )}
@@ -879,6 +904,22 @@ export const MemberProfileEditor: React.FC<MemberProfileEditorProps> = ({ user, 
                         onChange={e => setCurrentChild({ ...currentChild, schoolCollege: e.target.value })}
                         placeholder="e.g. Heartlands Academy"
                       />
+                    </div>
+
+                    <div>
+                      <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 block mb-1">Gender</label>
+                      <select
+                        className="w-full p-3 bg-white border border-slate-200 rounded-xl outline-none font-bold text-xs text-brand-dark-blue focus:border-brand-orange"
+                        value={currentChild.gender || ''}
+                        onChange={e => setCurrentChild({ ...currentChild, gender: e.target.value })}
+                      >
+                        <option value="">Select gender...</option>
+                        <option value="Female">Female</option>
+                        <option value="Male">Male</option>
+                        <option value="Non-binary">Non-binary</option>
+                        <option value="Other">Other</option>
+                        <option value="Prefer not to say">Prefer not to say</option>
+                      </select>
                     </div>
 
                     <div className="md:col-span-2">
@@ -1284,6 +1325,23 @@ export const MemberProfileEditor: React.FC<MemberProfileEditorProps> = ({ user, 
                           onChange={e => setCurrentAdult({ ...currentAdult, email: e.target.value })}
                         />
                       </div>
+                      <div>
+                        <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 block mb-1">
+                          Gender
+                        </label>
+                        <select
+                          className="w-full p-3 bg-white border border-slate-200 rounded-xl outline-none font-bold text-xs text-brand-dark-blue focus:border-brand-orange"
+                          value={currentAdult.gender || ''}
+                          onChange={e => setCurrentAdult({ ...currentAdult, gender: e.target.value })}
+                        >
+                          <option value="">Select gender...</option>
+                          <option value="Female">Female</option>
+                          <option value="Male">Male</option>
+                          <option value="Non-binary">Non-binary</option>
+                          <option value="Other">Other</option>
+                          <option value="Prefer not to say">Prefer not to say</option>
+                        </select>
+                      </div>
                     </div>
 
                     {/* Individual Account Option */}
@@ -1402,6 +1460,24 @@ export const MemberProfileEditor: React.FC<MemberProfileEditorProps> = ({ user, 
                       onChange={e => setTeenagerDetails({ ...teenagerDetails, schoolCollege: e.target.value })}
                       placeholder="e.g. South & City College"
                     />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 block mb-2">
+                      Gender
+                    </label>
+                    <select
+                      className="w-full p-4 bg-slate-50 border-2 border-slate-100 rounded-xl focus:border-brand-orange outline-none font-bold text-brand-dark-blue text-sm"
+                      value={teenagerDetails.gender || ''}
+                      onChange={e => setTeenagerDetails({ ...teenagerDetails, gender: e.target.value })}
+                    >
+                      <option value="">Select gender...</option>
+                      <option value="Female">Female</option>
+                      <option value="Male">Male</option>
+                      <option value="Non-binary">Non-binary</option>
+                      <option value="Other">Other</option>
+                      <option value="Prefer not to say">Prefer not to say</option>
+                    </select>
                   </div>
 
                   <div>

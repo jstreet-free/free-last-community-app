@@ -19,6 +19,7 @@ export interface HouseholdAdult {
   email?: string;
   ethnicity?: string;
   religion?: string;
+  gender?: string;
   dietaryAllergies?: string;
   medicalConditions?: string;
   hasOwnAccount?: boolean; // Whether this adult has or needs their own individual login linked to household
@@ -48,12 +49,15 @@ export interface ChildProfile {
   collectionContacts?: AuthorizedCollector[]; // up to 3 authorized collectors with name and emergency contact mobile
   ethnicity?: string;
   religion?: string;
+  gender?: string;
 }
 
 export interface MemberProfile {
-  registrationType?: 'family' | 'teenager' | 'friend' | 'individual';
+  registrationType?: 'family' | 'teenager' | 'friend' | 'individual' | 'adult';
   parentName?: string;
   familyName?: string; // for family
+  dob?: string;
+  age?: number;
   address?: string;
   postcode?: string;
   isFriendSignup?: boolean;
@@ -62,6 +66,7 @@ export interface MemberProfile {
   livingWith?: string;
   ethnicity?: string;
   religion?: string;
+  gender?: string;
   
   // Direct member contact info
   mobileNumber?: string;
@@ -113,6 +118,7 @@ export interface MemberProfile {
     mediaConsent?: boolean;
     ethnicity?: string;
     religion?: string;
+    gender?: string;
   };
 
   // For Family mode
